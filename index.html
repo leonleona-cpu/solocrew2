@@ -130,4 +130,331 @@
       <div class="kpi-label">Saved Spots Est. Spend</div>
       <div class="kpi-value" id="kpiSpend">HK$0</div>
       <div style="font-size:12px; color:var(--muted);" id="kpiBudgetSub">Target budget: HK$2,400</div>
-      <div class="progress-bar"><div class="progress-fill" id="budgetFill" style="width:0%">
+      <div class="progress-bar"><div class="progress-fill" id="budgetFill" style="width:0%"></div></div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">Vision Board Progress</div>
+      <div class="kpi-value" id="kpiGoals">0 / 0</div>
+      <div style="font-size:12px; color:var(--muted);">Click any goal card to check off</div>
+      <div class="progress-bar"><div class="progress-fill" id="goalsFill" style="width:0%"></div></div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">My Saved Ideas</div>
+      <div class="kpi-value" id="kpiSaved">0 spots</div>
+      <div style="font-size:12px; color:var(--muted);">Flexible pool · no rigid Day 1/2/3 lock</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab-group">
+      <button class="active" data-tab="brainstorm">Brainstorm Ideas</button>
+      <button data-tab="saved">My Saved List (<span id="savedCount">0</span>)</button>
+      <button data-tab="vision">Vision Board</button>
+      <button data-tab="phrases">Local Survival Phrases</button>
+    </div>
+  </div>
+
+  <!-- TAB 1: BRAINSTORM IDEAS (No Day 1/2/3!) -->
+  <section id="tab-brainstorm">
+    <div class="chips" id="ideaFilters"></div>
+    <div class="grid" id="ideaGrid"></div>
+  </section>
+
+  <!-- TAB 2: MY SAVED LIST -->
+  <section id="tab-saved" class="hidden">
+    <div class="grid" id="savedGrid"></div>
+  </section>
+
+  <!-- TAB 3: VISION BOARD -->
+  <section id="tab-vision" class="hidden">
+    <div class="add-row">
+      <input type="text" id="newGoalInput" placeholder="Add a custom solo goal (e.g. Visit a quiet seaside café)..." />
+      <button class="primary" onclick="addGoal()">+ Add Goal</button>
+    </div>
+    <div class="grid" id="visionGrid"></div>
+  </section>
+
+  <!-- TAB 4: SURVIVAL PHRASES -->
+  <section id="tab-phrases" class="hidden">
+    <div class="chips" id="phraseFilters"></div>
+    <div class="grid" id="phraseGrid"></div>
+  </section>
+
+  <footer>
+    SoloCrew · Local browser storage enabled (`localStorage`) · Zero-backend demo ready for GitHub Pages / Netlify Drop
+  </footer>
+</div>
+
+<div id="toast" class="toast">Copied!</div>
+
+<script>
+const DATA = {
+  tokyo: {
+    name: "Tokyo Solo Edit",
+    subtitle: "SOLOCREW · おひとり様",
+    currency: "JPY", symbol: "¥", rate: 19.6, budgetHKD: 2400,
+    auditLog: [
+      { agent: "Planner Agent", text: "Curated 8 flexible Tokyo spots along Ginza, Yamanote, and Hanzomon lines without locking rigid Day 1–3 schedules." },
+      { agent: "Local Solo-Auditor", text: "Flagged Shibuya private omakase (2-guest minimum + HK$450 penalty) → replaced with Shinbashi standing sushi counter." },
+      { agent: "Budget Agent", text: "Converted all HKD estimates to JPY at 1 HKD ≈ 19.6 JPY and tagged rainy-friendly indoor backups." }
+    ],
+    ideas: [
+      { id: "t1", name: "Jimbocho Booktown & Kissaten", line: "Hanzomon Line · Exit A5", walk: "2 min walk", cat: "Cafe", tags: ["Solo Friendly", "Rainy-Friendly"], costHKD: 48, note: "Calm secondhand book alleys and classic single-seat coffee counters." },
+      { id: "t2", name: "Shinbashi Standing Sushi Bar", line: "Yamanote Line · Karasumori Exit", walk: "3 min walk", cat: "Restaurant", tags: ["Solo Friendly", "Counter Seat"], costHKD: 140, note: "Walk-in Edomae freshness with zero minimum-guest rule." },
+      { id: "t3", name: "Nezu Museum Garden", line: "Ginza Line · Omotesando", walk: "8 min walk", cat: "Scenery", tags: ["Quiet", "Avoid Peak Hours"], costHKD: 75, note: "Bamboo entrance path and peaceful garden café views." },
+      { id: "t4", name: "Kiyosumi-Shirakawa Selected Shop", line: "Hanzomon Line · Exit B2", walk: "5 min walk", cat: "Selected Shop", tags: ["Solo Friendly", "Rainy-Friendly"], costHKD: 180, note: "Minimalist ceramics, stationery, and independent lifestyle stores." },
+      { id: "t5", name: "Ameyoko Local Market", line: "Yamanote Line · Ueno", walk: "2 min walk", cat: "Local Market", tags: ["Avoid Peak Hours"], costHKD: 90, note: "Street snacks and dried goods; best visited weekday mornings." },
+      { id: "t6", name: "Sensoji Temple Morning Walk", line: "Ginza Line · Asakusa", walk: "4 min walk", cat: "Temple / Shrine", tags: ["Solo Friendly", "Morning Best"], costHKD: 0, note: "Go before 8:30 AM for quiet atmosphere before tour groups arrive." }
+    ],
+    goals: [
+      "Read a book in a quiet kissaten café",
+      "Try a walk-in standing sushi counter",
+      "Explore 1 museum or art exhibition",
+      "Stay under my HK$2,400 budget",
+      "Buy a handmade souvenir in Kiyosumi-Shirakawa"
+    ],
+    phrases: [
+      { cat: "Payment", local: "すみません、お会計お願いします。", romaji: "Sumimasen, okaikei onegai shimasu.", en: "Excuse me, check please.", tip: "Place bills/cards flat in the small plastic tray instead of handing directly." },
+      { cat: "Payment", local: "交通系ICカードで払えますか？", romaji: "Kōtsū-kei IC kādo de haraemasu ka?", en: "Can I pay with a transit IC card (Suica/Pasmo)?", tip: "Works at konbini, vending machines, and most solo ramen ticket kiosks." },
+      { cat: "Dining", local: "一人です。", romaji: "Hitori desu.", en: "Table for one, please.", tip: "Staff will usually guide you straight to a counter seat." },
+      { cat: "Shopping", local: "免税できますか？", romaji: "Menzei dekimasu ka?", en: "Is tax-free shopping available?", tip: "Bring your physical passport when shopping at larger selected shops." },
+      { cat: "Daily Conversation", local: "大丈夫です、ありがとうございます。", romaji: "Daijōbu desu, arigatō gozaimasu.", en: "I'm fine, thank you.", tip: "Handy polite response when declining extra bags or upsells." },
+      { cat: "Direction", local: "駅はどこですか？", romaji: "Eki wa doko desu ka?", en: "Where is the train station?", tip: "Pointing toward the nearest exit sign works effortlessly." }
+    ]
+  },
+  seoul: {
+    name: "Seoul Solo Edit",
+    subtitle: "SOLOCREW · 혼밥",
+    currency: "KRW", symbol: "₩", rate: 175, budgetHKD: 2200,
+    auditLog: [
+      { agent: "Planner Agent", text: "Grouped Seoul flexible spots near Line 2 (Hongdae, Seongsu) and Line 3 (Ikseon-dong)." },
+      { agent: "Local Solo-Auditor", text: "Flagged 2-portion-minimum BBQ spot in Hongdae → swapped to solo-friendly counter dining." },
+      { agent: "Budget Agent", text: "Converted HKD estimates to KRW at 1 HKD ≈ 175 KRW." }
+    ],
+    ideas: [
+      { id: "s1", name: "Seongsu Pop-up & Selected Shop", line: "Line 2 · Seongsu Stn", walk: "5 min walk", cat: "Selected Shop", tags: ["Solo Friendly", "Rainy-Friendly"], costHKD: 150, note: "Concept stores and indie fragrances easy to browse at your own pace." },
+      { id: "s2", name: "Hongdae Solo BBQ Counter", line: "Line 2 · Hongik Univ.", walk: "4 min walk", cat: "Restaurant", tags: ["Lv.1 Solo Friendly", "Counter Seat"], costHKD: 95, note: "Individual grill booths with kiosk ordering—zero awkwardness." },
+      { id: "s3", name: "Yeouido Han River Park", line: "Line 5 · Yeouinaru", walk: "3 min walk", cat: "Scenery", tags: ["Solo Friendly"], costHKD: 30, note: "Classic sunset spot for convenience-store ramyeon." },
+      { id: "s4", name: "Mangwon Local Market", line: "Line 6 · Mangwon", walk: "6 min walk", cat: "Local Market", tags: ["Avoid Peak Hours"], costHKD: 60, note: "Smaller, friendlier, and less crowded than Gwangjang Market." },
+      { id: "s5", name: "Ikseon-dong Hanok Café", line: "Line 3 · Jongno 3-ga", walk: "3 min walk", cat: "Cafe", tags: ["Avoid Peak Hours", "Rainy-Friendly"], costHKD: 52, note: "Quiet weekday afternoons are ideal for solo reading." },
+      { id: "s6", name: "Bongeunsa Temple", line: "Line 9 · Bongeunsa", walk: "2 min walk", cat: "Temple / Shrine", tags: ["Solo Friendly"], costHKD: 0, note: "Peaceful temple grounds right across from COEX indoor mall." }
+    ],
+    goals: [
+      "Complete 1 solo BBQ meal without awkwardness",
+      "Eat ramyeon by the Han River at sunset",
+      "Explore Seongsu-dong pop-up stores",
+      "Stay within HK$2,200 budget"
+    ],
+    phrases: [
+      { cat: "Payment", local: "계산해 주세요.", romaji: "Gyesanhae juseyo.", en: "Check please.", tip: "Simple and natural for solo diners paying at the counter." },
+      { cat: "Dining", local: "혼자 왔어요. 1인분 주문 되나요?", romaji: "Honja wasseoyo. Irinbun jumun doenayo?", en: "I'm dining alone. Can I order one portion?", tip: "Best to ask before sitting at traditional BBQ or stew places." },
+      { cat: "Dining", local: "포장해 주세요.", romaji: "Pojanghae juseyo.", en: "Takeout, please.", tip: "Great backup if a Lv.3 restaurant declines dine-in for one." },
+      { cat: "Shopping", local: "봉투 필요 없어요.", romaji: "Bongtu piryo eopseoyo.", en: "I don't need a bag.", tip: "Useful at convenience stores and Olive Young." },
+      { cat: "Daily Conversation", local: "감사합니다!", romaji: "Gamsahamnida!", en: "Thank you!", tip: "Polite universal greeting after meals or purchases." },
+      { cat: "Direction", local: "지하철역이 어디예요?", romaji: "Jihacheolyeogi eodiyeyo?", en: "Where is the subway station?", tip: "Use Naver Map or KakaoMap for accurate exit numbers." }
+    ]
+  },
+  taipei: {
+    name: "Taipei Solo Edit",
+    subtitle: "SOLOCREW · 獨旅漫遊",
+    currency: "TWD", symbol: "NT$", rate: 4.1, budgetHKD: 1600,
+    auditLog: [
+      { agent: "Planner Agent", text: "Mapped MRT-accessible Taipei spots around Zhongshan, Da'an, and Songshan." },
+      { agent: "Local Solo-Auditor", text: "Prioritized covered arcades and MRT-adjacent cafés for sudden rain." },
+      { agent: "Budget Agent", text: "Converted HKD estimates to TWD at 1 HKD ≈ 4.1 TWD." }
+    ],
+    ideas: [
+      { id: "p1", name: "Zhongshan Indie Selected Shops", line: "Red Line · Zhongshan", walk: "2 min walk", cat: "Selected Shop", tags: ["Solo Friendly", "Rainy-Friendly"], costHKD: 120, note: "Walkable alleys connected directly to underground book mall." },
+      { id: "p2", name: "Da'an Pour-Over Café", line: "Red Line · Da'an Park", walk: "4 min walk", cat: "Cafe", tags: ["Solo Friendly", "Rainy-Friendly"], costHKD: 55, note: "Cozy window seats perfect for journaling." },
+      { id: "p3", name: "Ningxia Night Market", line: "Red Line · Shuanglian", walk: "7 min walk", cat: "Local Market", tags: ["Avoid Peak Hours"], costHKD: 65, note: "Compact food-focused market ideal for sampling solo portions." },
+      { id: "p4", name: "Songshan Cultural Park", line: "Blue Line · Sun Yat-sen", walk: "6 min walk", cat: "Scenery", tags: ["Solo Friendly", "Rainy-Friendly"], costHKD: 0, note: "Converted tobacco factory with design exhibitions and cafés." },
+      { id: "p5", name: "Longshan Temple", line: "Blue Line · Longshan", walk: "1 min walk", cat: "Temple / Shrine", tags: ["Solo Friendly"], costHKD: 0, note: "Historic temple directly outside MRT Exit 1." }
+    ],
+    goals: [
+      "Browse Zhongshan underground book street",
+      "Sample 3 snacks at Ningxia Night Market",
+      "Visit 1 design exhibition at Songshan Park",
+      "Stay within HK$1,600 budget"
+    ],
+    phrases: [
+      { cat: "Payment", local: "不好意思，我要結帳。", romaji: "Bù hǎo yìsi, wǒ yào jiézhàng.", en: "Excuse me, I'd like to pay.", tip: "Many casual diners take payment at the front counter." },
+      { cat: "Dining", local: "內用一位，謝謝。", romaji: "Nèiyòng yī wèi, xièxiè.", en: "Dine-in for one, thank you.", tip: "Short and natural phrase across Taiwan." },
+      { cat: "Shopping", local: "不用袋子，我有帶。", romaji: "Bùyòng dàizi, wǒ yǒu dài.", en: "No bag needed, I brought my own.", tip: "Taiwan charges a small fee for plastic bags." },
+      { cat: "Direction", local: "請問捷運站怎麼走？", romaji: "Qǐngwèn jiéyùnzhàn zěnme zǒu?", en: "How do I get to the MRT station?", tip: "Use EasyCard for seamless MRT and bus transfers." }
+    ]
+  }
+};
+
+const CATEGORIES = ["All", "Restaurant", "Cafe", "Selected Shop", "Local Market", "Scenery", "Temple / Shrine"];
+const PHRASE_CATS = ["All", "Payment", "Dining", "Shopping", "Daily Conversation", "Direction"];
+
+let state = JSON.parse(localStorage.getItem("solocrew_v2") || "null") || {
+  city: "tokyo",
+  useLocal: false,
+  activeTab: "brainstorm",
+  ideaFilter: "All",
+  phraseFilter: "All",
+  savedIds: ["t1", "t2"],
+  doneGoals: {},
+  customGoals: { tokyo: [], seoul: [], taipei: [] }
+};
+
+function save() { localStorage.setItem("solocrew_v2", JSON.stringify(state)); }
+
+function formatCost(hkd) {
+  const c = DATA[state.city];
+  if (hkd === 0) return "Free";
+  return state.useLocal ? `${c.symbol}${Math.round(hkd * c.rate).toLocaleString()}` : `HK$${hkd}`;
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 1800);
+}
+
+function toggleAudit() {
+  document.getElementById("auditPanel").classList.toggle("show");
+}
+
+function render() {
+  const c = DATA[state.city];
+  document.getElementById("cityTitle").textContent = c.name;
+  document.getElementById("citySubtitle").textContent = c.subtitle;
+  document.getElementById("citySelect").value = state.city;
+  document.getElementById("currencyToggle").textContent = state.useLocal ? `Showing ${c.currency} (Switch HKD)` : `Showing HKD (Switch ${c.currency})`;
+
+  // Audit panel (hidden by default)
+  document.getElementById("auditContent").innerHTML = c.auditLog.map(e =>
+    `<div class="audit-entry"><strong>${e.agent}:</strong> ${e.text}</div>`
+  ).join("");
+
+  // KPI: saved spots spend
+  const savedItems = c.ideas.filter(i => state.savedIds.includes(i.id));
+  const totalHKD = savedItems.reduce((sum, i) => sum + i.costHKD, 0);
+  document.getElementById("kpiSpend").textContent = formatCost(totalHKD);
+  document.getElementById("kpiBudgetSub").textContent = `Target budget: ${formatCost(c.budgetHKD)}`;
+  document.getElementById("budgetFill").style.width = `${Math.min(100, (totalHKD / c.budgetHKD) * 100)}%`;
+  document.getElementById("kpiSaved").textContent = `${savedItems.length} spot${savedItems.length === 1 ? "" : "s"}`;
+  document.getElementById("savedCount").textContent = savedItems.length;
+
+  // Goals KPI
+  const allGoals = [...c.goals, ...(state.customGoals[state.city] || [])];
+  const doneCount = allGoals.filter((_, idx) => state.doneGoals[`${state.city}_${idx}`]).length;
+  document.getElementById("kpiGoals").textContent = `${doneCount} / ${allGoals.length}`;
+  document.getElementById("goalsFill").style.width = allGoals.length ? `${(doneCount / allGoals.length) * 100}%` : "0%";
+
+  // Tabs
+  document.querySelectorAll("[data-tab]").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.tab === state.activeTab);
+  });
+  ["brainstorm", "saved", "vision", "phrases"].forEach(t => {
+    document.getElementById(`tab-${t}`).classList.toggle("hidden", state.activeTab !== t);
+  });
+
+  // Idea Filters
+  document.getElementById("ideaFilters").innerHTML = CATEGORIES.map(cat =>
+    `<button class="chip ${state.ideaFilter === cat ? "active" : ""}" onclick="setIdeaFilter('${cat}')">${cat}</button>`
+  ).join("");
+
+  // Idea Grid
+  const filteredIdeas = state.ideaFilter === "All" ? c.ideas : c.ideas.filter(i => i.cat === state.ideaFilter);
+  document.getElementById("ideaGrid").innerHTML = filteredIdeas.map(i => {
+    const saved = state.savedIds.includes(i.id);
+    return `<div class="card">
+      <div>
+        <span class="badge b-gray">${i.cat}</span>
+        ${i.tags.map(t => `<span class="badge ${t.includes("Avoid") ? "b-amber" : "b-green"}">${t}</span>`).join("")}
+      </div>
+      <div class="item-title">${i.name}</div>
+      <div class="item-meta">🚇 ${i.line} · ${i.walk}</div>
+      <p style="font-size:13px; color:#44403C;">${i.note}</p>
+      <div class="item-footer">
+        <strong>${formatCost(i.costHKD)}</strong>
+        <button class="${saved ? "" : "primary"}" onclick="toggleSave('${i.id}')">${saved ? "✓ Saved" : "+ Save Idea"}</button>
+      </div>
+    </div>`;
+  }).join("");
+
+  // Saved Grid
+  document.getElementById("savedGrid").innerHTML = savedItems.length
+    ? savedItems.map(i => `<div class="card">
+        <span class="badge b-gray">${i.cat}</span>
+        <div class="item-title">${i.name}</div>
+        <div class="item-meta">🚇 ${i.line} · ${i.walk}</div>
+        <p style="font-size:13px; color:#44403C;">${i.note}</p>
+        <div class="item-footer">
+          <strong>${formatCost(i.costHKD)}</strong>
+          <button onclick="toggleSave('${i.id}')">Remove</button>
+        </div>
+      </div>`).join("")
+    : `<div class="card"><p style="color:var(--muted);">No saved ideas yet. Go to <strong>Brainstorm Ideas</strong> and add spots you like!</p></div>`;
+
+  // Vision Board
+  document.getElementById("visionGrid").innerHTML = allGoals.map((g, idx) => {
+    const key = `${state.city}_${idx}`;
+    const done = !!state.doneGoals[key];
+    return `<div class="card goal-card ${done ? "done" : ""}" onclick="toggleGoal('${key}')">
+      <span class="badge ${done ? "b-green" : "b-gray"}">${done ? "✓ Completed" : "Tap to complete"}</span>
+      <div class="item-title">${g}</div>
+    </div>`;
+  }).join("");
+
+  // Phrase Filters
+  document.getElementById("phraseFilters").innerHTML = PHRASE_CATS.map(cat =>
+    `<button class="chip ${state.phraseFilter === cat ? "active" : ""}" onclick="setPhraseFilter('${cat}')">${cat}</button>`
+  ).join("");
+
+  // Phrases Grid
+  const filteredPhrases = state.phraseFilter === "All" ? c.phrases : c.phrases.filter(p => p.cat === state.phraseFilter);
+  document.getElementById("phraseGrid").innerHTML = filteredPhrases.map(p =>
+    `<div class="card">
+      <span class="badge b-gray">${p.cat.toUpperCase()}</span>
+      <div class="phrase-main">${p.local}</div>
+      <div class="phrase-romaji">${p.romaji}</div>
+      <div style="font-size:14px; font-weight:500;">${p.en}</div>
+      <div class="phrase-tip"><strong>Solo tip:</strong> ${p.tip}</div>
+      <button style="width:100%;" onclick="copyPhrase('${p.local.replace(/'/g, "\\'")}')">Copy Phrase</button>
+    </div>`
+  ).join("");
+}
+
+function setIdeaFilter(cat) { state.ideaFilter = cat; save(); render(); }
+function setPhraseFilter(cat) { state.phraseFilter = cat; save(); render(); }
+function toggleSave(id) {
+  state.savedIds = state.savedIds.includes(id) ? state.savedIds.filter(x => x !== id) : [...state.savedIds, id];
+  save(); render();
+}
+function toggleGoal(key) { state.doneGoals[key] = !state.doneGoals[key]; save(); render(); }
+function addGoal() {
+  const input = document.getElementById("newGoalInput");
+  const val = input.value.trim();
+  if (!val) return;
+  if (!state.customGoals[state.city]) state.customGoals[state.city] = [];
+  state.customGoals[state.city].push(val);
+  input.value = "";
+  save(); render();
+}
+function copyPhrase(text) {
+  navigator.clipboard.writeText(text).then(() => showToast("Copied to clipboard!"));
+}
+
+document.getElementById("citySelect").addEventListener("change", e => {
+  state.city = e.target.value;
+  state.ideaFilter = "All";
+  state.phraseFilter = "All";
+  save(); render();
+});
+document.getElementById("currencyToggle").addEventListener("click", () => {
+  state.useLocal = !state.useLocal; save(); render();
+});
+document.getElementById("auditBadge").addEventListener("click", toggleAudit);
+document.querySelectorAll("[data-tab]").forEach(btn => {
+  btn.addEventListener("click", () => { state.activeTab = btn.dataset.tab; save(); render(); });
+});
+
+render();
+</script>
+</body>
+</html>
